@@ -18,6 +18,8 @@
   <meta property="og:image" content="assets/og-cover.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="modulepreload" href="vendor/three/three.module.js" />
+  <link rel="modulepreload" href="vendor/three/three.core.js" />
   <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="css/style.css" />
@@ -179,7 +181,7 @@
 
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-    <audio id="bgm" src="assets/christmas-lights.mp3" loop preload="auto"></audio>
+    <audio id="bgm" src="assets/christmas-lights.mp3" loop preload="none"></audio>
   </div>
 
   <script type="importmap">
