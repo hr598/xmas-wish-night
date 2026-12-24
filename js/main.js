@@ -14,7 +14,7 @@ const el = {
   dockHint: $('dockHint'),
   wishSheet: $('wishSheet'), wishForm: $('wishForm'), inputTo: $('inputTo'), inputFrom: $('inputFrom'),
   btnWishClear: $('btnWishClear'),
-  toast: $('toast'), bgm: $('bgm'),
+  toast: $('toast'), bgm: $('bgm'), saluteOverlay: $('saluteOverlay'),
 };
 
 const GESTURE_ICONS = { open: '✋', pinch: '🤏', victory: '✌️', fist: '✊', point: '☝️', other: '🖐', none: '👋' };
@@ -28,6 +28,9 @@ const LINES = {
   starTap: '每一点微光，都是我想你的证据。再点亮它一点。',
   starAlmost: '再靠近一点，星星就快听见你的愿望了。',
   starFull: '星星听见了你的愿望——它说，会替我好好爱你。',
+  salute: '这一夜，致敬最可爱的人：山河无恙，如你们所愿。',
+  saluteEdge: '1950 年的平安夜，他们用血肉之躯，换来了我们今天的万家灯火。',
+  saluteWind: '长津湖的风雪很冷，你们的信念很热。铭记，是最好的致敬。',
 };
 
 const QUOTES = [
@@ -41,16 +44,18 @@ const QUOTES = [
   { text: '想和你一起，把每一个普通夜晚，都过成平安夜。', tag: 'TOGETHER' },
   { text: '灯火会熄，雪会停，但我走向你的心，一直亮着。', tag: 'ALWAYS' },
   { text: '不用踮脚去摘星星，你抬头的时候，星星都在看你。', tag: 'FOR YOU' },
+  { text: '1950 年的平安夜，他们用血肉之躯，换来了我们今天的万家灯火。', tag: '1950.12.24 · 致敬' },
+  { text: '长津湖的风雪很冷，你们的信念很热。铭记，是最好的致敬。', tag: '致敬最可爱的人' },
 ];
 
 const SOURCE_LABELS = {
   gesture: {
     star: '来自手势 · 捏合手指', lights: '来自手势 · 张开手掌',
-    wind: '来自手势 · 左右挥手', snow: '来自手势 · 比个 V',
+    wind: '来自手势 · 左右挥手', snow: '来自手势 · 比个 V', salute: '来自手势 · 握拳致敬',
   },
   touch: {
     star: '触控魔法 · 星愿', lights: '触控魔法 · 彩灯',
-    wind: '触控魔法 · 铃响', snow: '触控魔法 · 落雪',
+    wind: '触控魔法 · 铃响', snow: '触控魔法 · 落雪', salute: '1950.12.24 · 长津湖战役胜利纪念',
   },
 };
 
@@ -60,7 +65,7 @@ const state = {
   currentQuote: '', swapTimer: null, lastQuoteIndex: -1,
   nextAutoAt: 0, lastActionAt: 0,
   starSource: 'touch', rawPose: 'none', lastPinchHintAt: 0,
-  camWanted: false, watchdog: null, gestureToastTimer: null, toastTimer: null,
+  camWanted: false, watchdog: null, gestureToastTimer: null, toastTimer: null, saluteTimer: null,
 };
 
 let scene = null;
@@ -140,8 +145,43 @@ function markAction(kind, source, toastText, quoteText, ms = 1600) {
   if (quoteText) setQuote(quoteText, { source: srcLabel(kind, source) });
 }
 
+// ---------- 长津湖 · 致敬 ----------
+function dismissSalute() {
+  clearTimeout(state.saluteTimer);
+  el.saluteOverlay.classList.remove('is-visible');
+  el.saluteOverlay.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('is-saluting');
+}
+
+function showSaluteOverlay() {
+  clearTimeout(state.saluteTimer);
+  el.saluteOverlay.classList.add('is-visible');
+  el.saluteOverlay.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('is-saluting');
+  state.saluteTimer = setTimeout(() => {
+    el.saluteOverlay.classList.remove('is-visible');
+    el.saluteOverlay.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('is-saluting');
+  }, 5600);
+}
+
+function doSalute(source = 'touch') {
+  if (!state.ready) return;
+  audio.unlock();
+  scene.magicSalute();
+  if (audio.playSalute) audio.playSalute();
+  state.lastActionAt = Date.now();
+  state.nextAutoAt = Date.now() + 18000;
+  pulseMagic('salute');
+  if (source === 'gesture') showGestureToast('✊ 握拳致敬 · 山河无恙，如你们所愿', 2200);
+  showSaluteOverlay();
+  setQuote(LINES.salute, { source: srcLabel('salute', source) });
+  vibrate([20, 40, 20, 40, 30]);
+}
+
 // ---------- 魔法动作 ----------
 function doLights(source = 'touch') {
+  dismissSalute();
   if (!audio) return;
   audio.unlock();
   scene.magicLights();
@@ -151,6 +191,7 @@ function doLights(source = 'touch') {
 }
 
 function doWind(source = 'touch') {
+  dismissSalute();
   if (!audio) return;
   audio.unlock();
   scene.magicWind();
@@ -161,6 +202,7 @@ function doWind(source = 'touch') {
 }
 
 function doSnow(source = 'touch') {
+  dismissSalute();
   if (!audio) return;
   audio.unlock();
   scene.magicSnow();
@@ -212,6 +254,7 @@ function handleStarFull() {
 
 function onStarTap() {
   if (!state.ready) return;
+  dismissSalute();
   audio.unlock();
   const wasFull = scene.isStarFull();
   if (wasFull) {
@@ -304,6 +347,7 @@ function handleGestureAction(msg) {
   if (msg.type === 'lights') doLights('gesture');
   else if (msg.type === 'wind') doWind('gesture');
   else if (msg.type === 'snow') doSnow('gesture');
+  else if (msg.type === 'salute') doSalute('gesture');
   else if (msg.type === 'pinch') {
     const full = growStar(Math.min(0.06, msg.dt) * 0.46, 'gesture');
     if (full) {
@@ -553,6 +597,7 @@ function bindUI() {
       else if (kind === 'lights') doLights('touch');
       else if (kind === 'wind') doWind('touch');
       else if (kind === 'snow') doSnow('touch');
+      else if (kind === 'salute') doSalute('touch');
     });
   });
 
