@@ -56,6 +56,7 @@ export class AudioEngine {
     if (!this.audio) return false;
     try {
       if (this.audio.readyState === 0) this.audio.load();
+      this.audio.volume = Math.max(this.audio.volume, 0.001);
       await this.audio.play();
       this.playing = true;
       this._fadeTo(this._baseVolume, 1400);
