@@ -607,6 +607,15 @@ async function boot() {
   el.btnStartTouch.disabled = false;
   setTimeout(() => el.loadingBox.classList.add('is-done'), 420);
 
+  // 首屏完成后空闲时预热手势库，首次开启摄像头无需再等大文件下载
+  setTimeout(() => {
+    const files = [
+      'hands.js', 'hands.binarypb', 'hands_solution_packed_assets_loader.js', 'hands_solution_packed_assets.data',
+      'hands_solution_simd_wasm_bin.js', 'hands_solution_simd_wasm_bin.wasm', 'hand_landmark_lite.tflite',
+    ];
+    files.reduce((chain, f) => chain.then(() => fetch(`vendor/mediapipe/${f}`).catch(() => {})), Promise.resolve());
+  }, 900);
+
   // 星星成长环
   let uiLast = 0;
   const uiLoop = (now) => {
