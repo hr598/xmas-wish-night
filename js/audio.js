@@ -220,6 +220,57 @@ export class AudioEngine {
     });
   }
 
+  /** 暂降背景音乐音量，给致敬军号让路 */
+  duckFor(ms = 5000, level = 0.25) {
+    if (!this.audio || !this.playing) return;
+    this._fadeTo(this._baseVolume * level, 260);
+    clearTimeout(this._duckTimer);
+    this._duckTimer = setTimeout(() => {
+      if (this.playing) this._fadeTo(this._baseVolume, 900);
+    }, ms);
+  }
+
+  /** 长津湖 · 致敬：合成军号冲锋号 + 鼓点 */
+  playSalute() {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime + 0.06;
+    const motif = [
+      [392, 0, 0.26], [523.25, 0.26, 0.26], [659.25, 0.52, 0.26], [783.99, 0.78, 0.62],
+      [659.25, 1.44, 0.22], [783.99, 1.66, 0.22], [1046.5, 1.88, 0.78],
+      [783.99, 2.72, 0.26], [659.25, 2.98, 0.26], [523.25, 3.24, 0.3], [783.99, 3.56, 0.95],
+    ];
+    for (const [freq, off, dur] of motif) {
+      const o1 = ctx.createOscillator(); const o2 = ctx.createOscillator();
+      const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+      o1.type = 'sawtooth'; o2.type = 'triangle';
+      o1.frequency.value = freq; o2.frequency.value = freq * 1.003;
+      f.type = 'lowpass'; f.frequency.value = 1900; f.Q.value = 0.8;
+      g.gain.setValueAtTime(0, t + off);
+      g.gain.linearRampToValueAtTime(0.052, t + off + 0.04);
+      g.gain.setValueAtTime(0.052, t + off + dur * 0.72);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + off + dur);
+      o1.connect(f); o2.connect(f); f.connect(g); g.connect(this.master);
+      o1.start(t + off); o2.start(t + off); o1.stop(t + off + dur + 0.05); o2.stop(t + off + dur + 0.05);
+    }
+    // 鼓点
+    for (let i = 0; i < 8; i += 1) {
+      const when = t + i * 0.42;
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(86, when);
+      o.frequency.exponentialRampToValueAtTime(42, when + 0.18);
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(0.13, when + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + 0.36);
+      o.connect(g); g.connect(this.master);
+      o.start(when); o.stop(when + 0.4);
+    }
+    this._bell(1568, t + 0.02, 0.03, 2.2);
+    this._bell(2093, t + 4.5, 0.04, 2.6);
+    this.duckFor(5100, 0.22);
+  }
+
   /** 开场：一声轻铃 */
   playGreet() {
     if (!this.ctx) return;
