@@ -1,11 +1,10 @@
-/* 圣诞星愿夜 Service Worker：首屏全量预缓存，断网也能打开、点亮与手势识别 */
-const CACHE = 'xmas-wish-v2';
+/* 圣诞星愿夜 Service Worker：首屏轻量预缓存 + 其余资源运行时缓存（离线可用且不拖慢首屏） */
+const CACHE = 'xmas-wish-v3';
+// 只预缓存轻量外壳（约 1.1MB gzip）；tree.glb、音乐、MediaPipe 在真正加载时自动写入缓存
 const CORE = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/main.js', './js/scene.js', './js/audio.js', './js/gesture.js',
-  './assets/tree.glb', './assets/christmas-lights.mp3',
-  './assets/apple-touch-icon.png', './assets/favicon-32.png', './assets/icon-192.png',
-  './assets/icon-512.png', './assets/icon-maskable-512.png', './assets/og-cover.jpg',
+  './assets/favicon-32.png', './assets/icon-192.png', './assets/icon-512.png', './assets/apple-touch-icon.png',
   './vendor/three/three.module.js', './vendor/three/three.core.js',
   './vendor/three/addons/loaders/GLTFLoader.js', './vendor/three/addons/loaders/DRACOLoader.js',
   './vendor/three/addons/utils/BufferGeometryUtils.js', './vendor/three/addons/utils/SkeletonUtils.js',
@@ -16,10 +15,6 @@ const CORE = [
   './vendor/three/addons/shaders/CopyShader.js', './vendor/three/addons/shaders/LuminosityHighPassShader.js',
   './vendor/three/addons/shaders/OutputShader.js',
   './vendor/three/draco/draco_decoder.js', './vendor/three/draco/draco_decoder.wasm', './vendor/three/draco/draco_wasm_wrapper.js',
-  './vendor/mediapipe/hands.js', './vendor/mediapipe/hands.binarypb',
-  './vendor/mediapipe/hands_solution_packed_assets_loader.js', './vendor/mediapipe/hands_solution_packed_assets.data',
-  './vendor/mediapipe/hands_solution_simd_wasm_bin.js', './vendor/mediapipe/hands_solution_simd_wasm_bin.wasm',
-  './vendor/mediapipe/hand_landmark_lite.tflite',
 ];
 
 self.addEventListener('install', (event) => {
@@ -60,14 +55,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 静态资源：缓存优先，后台回填
+  // 静态资源：缓存优先，未命中回源并回填（忽略 Range 206，交给浏览器 HTTP 缓存处理）
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req, { ignoreSearch: true });
     if (hit) return hit;
     try {
       const resp = await fetch(req);
-      if (resp && resp.ok) cache.put(req, resp.clone()).catch(() => {});
+      if (resp && resp.ok && resp.status === 200) cache.put(req, resp.clone()).catch(() => {});
       return resp;
     } catch (_) {
       return new Response('', { status: 504, statusText: 'offline' });
