@@ -5,7 +5,7 @@ export const POSE_LABELS = {
   open: '张开手掌',
   pinch: '捏合手指',
   victory: '比个 V',
-  fist: '握拳',
+  fist: '握拳致敬',
   point: '伸出食指',
   other: '换个手势',
   none: '把手伸进镜头里',
@@ -101,6 +101,7 @@ export class GestureInterpreter {
     this.lastWaveAt = -1e9;
     this.lastLightsAt = -1e9;
     this.lastSnowAt = -1e9;
+    this.lastSaluteAt = -1e9;
     this.lastWindAt = -1e9;
     this.openFiredLights = false;
     this.pinchActive = false;
@@ -144,6 +145,10 @@ export class GestureInterpreter {
       if (this.stableGesture === 'victory' && now - this.lastSnowAt > 2400) {
         this.lastSnowAt = now;
         this.onAction({ type: 'snow', pose: 'victory' });
+      }
+      if (this.stableGesture === 'fist' && now - this.lastSaluteAt > 4200) {
+        this.lastSaluteAt = now;
+        this.onAction({ type: 'salute', pose: 'fist' });
       }
     }
 
