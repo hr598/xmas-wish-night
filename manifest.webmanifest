@@ -1,0 +1,19 @@
+{
+  "name": "圣诞星愿夜 · A Christmas Wish",
+  "short_name": "圣诞星愿夜",
+  "description": "雪夜、星光、一棵会回应你手势的圣诞树。张开手掌点亮彩灯，捏合手指让树顶长出星星，挥手招来风与铃铛，比个 V 下一场只为你下的雪。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#040714",
+  "theme_color": "#060b1d",
+  "categories": ["entertainment", "lifestyle"],
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
