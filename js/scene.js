@@ -191,6 +191,34 @@ function makeStarGeometry(outer = 0.2, inner = 0.085, depth = 0.036) {
   return geo;
 }
 
+
+function makeFlagTexture() {
+  const c = document.createElement('canvas');
+  c.width = 900; c.height = 600;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#de2910'; ctx.fillRect(0, 0, 900, 600);
+  ctx.fillStyle = '#ffde00';
+  const star = (cx, cy, R, rot) => {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i += 1) {
+      const r = i % 2 === 0 ? R : R * 0.382;
+      const a = rot + (i * Math.PI) / 5;
+      const x = cx + Math.cos(a) * r; const y = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+  };
+  // 标准 30×20 旗面：大星 (5,5) 半径 3；四颗小星 (10,2)(12,4)(12,7)(10,9) 半径 1，各有一角朝向大星
+  star(150, 150, 90, -Math.PI / 2);
+  for (const [sx, sy] of [[300, 60], [360, 120], [360, 210], [300, 270]]) {
+    star(sx, sy, 30, Math.atan2(150 - sy, 150 - sx));
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 function treeRadius(t) {
   return 0.86 * Math.pow(Math.max(0.001, 1 - t), 0.78) + 0.03;
 }
@@ -221,6 +249,7 @@ export class ChristmasScene {
       handRot: 0,
       shootingAt: -100,
       shootTimer: 5,
+      saluteStart: -100,
       dpr: 1,
     };
 
@@ -261,6 +290,7 @@ export class ChristmasScene {
     this._buildFairyLights();
     this._buildStarTopper();
     this._buildBells();
+    this._buildFlag();
     this._buildOrbitSparkles();
     this._buildWindStreaks();
 
@@ -830,6 +860,56 @@ export class ChristmasScene {
     this.treeGroup.add(this.orbit.pts);
   }
 
+  // ---------- 长津湖战役胜利 · 国旗与致敬红光 ----------
+  _buildFlag() {
+    const geo = new THREE.PlaneGeometry(1.25, 0.833, 30, 14);
+    this.flagMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false,
+      uniforms: { uMap: { value: makeFlagTexture() }, uTime: { value: 0 }, uOpacity: { value: 0 } },
+      vertexShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec3 p = position;
+          float amp = (p.x + 0.625) / 1.25;
+          p.z += (sin(p.x * 5.0 - uTime * 5.4) * 0.07 + sin(p.y * 4.2 - uTime * 4.0) * 0.022) * amp;
+          p.y += sin(p.x * 3.8 - uTime * 4.6) * 0.02 * amp;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }`,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          vec4 c = texture2D(uMap, vUv);
+          float shade = 0.86 + 0.14 * sin(vUv.x * 24.0 + vUv.y * 5.0);
+          gl_FragColor = vec4(c.rgb * shade, c.a * uOpacity);
+        }`,
+    });
+    const group = new THREE.Group();
+    group.position.set(0.44, 3.22, -1.15);
+    group.rotation.y = -0.1;
+    const flag = new THREE.Mesh(geo, this.flagMat);
+    flag.renderOrder = 4;
+    flag.frustumCulled = false;
+    group.add(flag);
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0xe6bf74, metalness: 0.75, roughness: 0.3, emissive: 0x6b4310, emissiveIntensity: 0.5 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.016, 1.5, 8), poleMat);
+    pole.position.set(-0.635, -0.08, 0.01);
+    group.add(pole);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), poleMat);
+    finial.position.set(-0.635, 0.69, 0.01);
+    group.add(finial);
+    group.visible = false;
+    this.scene.add(group);
+    this.flagGroup = group;
+
+    this.saluteLight = new THREE.PointLight(0xff5a3c, 0, 11, 2);
+    this.saluteLight.position.set(0.55, 2.5, 1.3);
+    this.scene.add(this.saluteLight);
+  }
+
   // ---------- 风铃 / 铃铛 ----------
   _buildBells() {
     // 钟形轮廓（LatheGeometry，单位：米），从顶部到底部铃口
@@ -933,6 +1013,23 @@ export class ChristmasScene {
         speed: 0.7, up: 0.25, spread: 0.85, gravity: 0.55, colors: [0xffffff, 0xffd6e8, 0xd6e8ff], life: 2.6, drag: 0.9,
       });
     }
+  }
+
+  /** 长津湖战役胜利 · 致敬：国旗展开、红光与金红雪光 */
+  magicSalute() {
+    this.state.saluteStart = this.time;
+    this.state.lightsTarget = 1;
+    this.state.lightWaveStart = this.time;
+    this.state.windEnergy = Math.max(this.state.windEnergy, 0.5);
+    this.state.snowBoost = Math.max(this.state.snowBoost, 0.62);
+    if (!this.modelLoaded) return;
+    this.emitSparkles(new THREE.Vector3(0.32, 3.15, -0.95), 52, {
+      speed: 1.25, up: 0.55, spread: 1.0, gravity: 0.32, colors: [0xffd45e, 0xff5a46, 0xfff2d6, 0xffb347], life: 3.2, drag: 1.15,
+    });
+    const base = this.treeGroup.localToWorld(new THREE.Vector3(0, 1.15, 0.2));
+    this.emitSparkles(base, 34, {
+      speed: 1.5, up: 0.85, spread: 0.85, gravity: 0.35, colors: [0xff5a46, 0xffd45e, 0xfff2d6], life: 2.6, drag: 1.0,
+    });
   }
 
   /** 增加星星成长值。返回 true 表示已满。 */
@@ -1128,6 +1225,20 @@ export class ChristmasScene {
       op.attr.needsUpdate = true;
       op.pts.material.opacity = smoothstep(0.22, 0.55, s.starLevel) * (0.7 + 0.3 * Math.sin(t * 2.2)) + s.finalePulse * 0.3;
     }
+
+    // 长津湖 · 致敬层（国旗 / 红旗）
+    const salElapsed = t - s.saluteStart;
+    const salEnv = salElapsed >= 0 && salElapsed < 7.2
+      ? smoothstep(0, 0.45, salElapsed) * (1 - smoothstep(5.8, 7.1, salElapsed)) : 0;
+    if (this.flagGroup) {
+      this.flagMat.uniforms.uTime.value = t;
+      const fo = damp(this.flagMat.uniforms.uOpacity.value, salEnv, 7, dt);
+      this.flagMat.uniforms.uOpacity.value = fo;
+      this.flagGroup.visible = fo > 0.012;
+      this.flagGroup.rotation.y = -0.1 + Math.sin(t * 0.8) * 0.025;
+      this.flagGroup.position.y = 3.22 + Math.sin(t * 0.9) * 0.012;
+    }
+    if (this.saluteLight) this.saluteLight.intensity = salEnv * 8.5;
 
     // 风与树
     s.windEnergy *= Math.exp(-dt * 0.52);
