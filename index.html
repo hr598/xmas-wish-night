@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <base href="https://testingcf.jsdelivr.net/gh/hr598/xmas-wish-night@9f7a6d07f56946ed2b3b4090e6074e167a112d05/" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <title>圣诞星愿夜 · 为你点亮一棵圣诞树</title>
@@ -16,13 +15,13 @@
   <meta property="og:title" content="圣诞星愿夜 · 为你点亮一棵圣诞树" />
   <meta property="og:description" content="雪夜、星光和一句想说的话，都在这里。张开手掌，让这棵树为 TA 亮起来。" />
   <meta property="og:type" content="website" />
-  <meta property="og:image" content="https://hr598.github.io/xmas-wish-night/assets/og-cover.jpg" />
+  <meta property="og:image" content="assets/og-cover.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <link rel="manifest" href="https://hr598.github.io/xmas-wish-night/manifest.webmanifest" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="modulepreload" href="vendor/three/three.module.js" />
   <link rel="modulepreload" href="vendor/three/three.core.js" />
-  <link rel="icon" type="image/png" sizes="32x32" href="https://hr598.github.io/xmas-wish-night/assets/favicon-32.png" />
-  <link rel="apple-touch-icon" href="https://hr598.github.io/xmas-wish-night/assets/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -39,6 +38,7 @@
         <div class="brand-text">
           <h1>圣诞星愿夜</h1>
           <p>A CHRISTMAS WISH</p>
+          <p class="brand-memory"><i>★</i> 长津湖战役胜利纪念 · 1950.12.24</p>
         </div>
       </div>
       <nav class="tools" aria-label="工具栏">
@@ -121,6 +121,13 @@
           <span class="magic-name">落雪</span>
           <span class="magic-hint">比个 V</span>
         </button>
+        <button class="magic magic-salute" type="button" data-magic="salute" aria-label="握拳致敬长津湖战役胜利">
+          <span class="magic-ico">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.4l2.75 6.35 6.85.6-5.2 4.55 1.55 6.7L12 17.05 6.05 20.6 7.6 13.9 2.4 9.35l6.85-.6L12 2.4z"/></svg>
+          </span>
+          <span class="magic-name">致敬</span>
+          <span class="magic-hint">握拳致敬</span>
+        </button>
       </div>
       <p id="dockHint" class="dock-hint">开启摄像头，用手势施法 · 或直接点按</p>
     </footer>
@@ -136,6 +143,7 @@
         </div>
         <h1 class="intro-title">圣诞<span>星愿</span>夜</h1>
         <p class="intro-en">A CHRISTMAS WISH UNDER THE STARS</p>
+        <p class="intro-memory"><i>★</i> 纪念长津湖战役胜利 · 1950.12.24 <i>★</i></p>
         <p id="introSub" class="intro-sub">雪落在松枝上，星光落在你眼里。<br />把手伸向镜头，让这棵树为你亮起来。</p>
         <div class="intro-actions">
           <button id="btnStartCam" class="btn-primary" type="button" disabled>
@@ -150,6 +158,25 @@
           <span id="loadingText">正在布置雪夜…</span>
         </div>
       </div>
+    </section>
+
+    <!-- 长津湖战役胜利 · 致敬 -->
+    <section id="saluteOverlay" class="salute-overlay" aria-hidden="true" aria-live="polite">
+      <div class="salute-glow" aria-hidden="true"></div>
+      <div class="salute-inner">
+        <p class="salute-date">DEC 24 · 1950 · CHANGJIN LAKE</p>
+        <div class="salute-emblem" aria-hidden="true">
+          <span class="salute-ring"></span>
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2l2.95 6.75 7.3.63-5.55 4.8 1.7 7.15L12 17.55 5.6 21.53l1.7-7.15L1.75 9.58l7.3-.63L12 2.2z"/></svg>
+        </div>
+        <h2 class="salute-title">长津湖战役胜利</h2>
+        <p class="salute-years">1950.12.24 — 2026.12.24 · 76 周年</p>
+        <span class="salute-divider" aria-hidden="true"><i>★</i></span>
+        <p class="salute-lead">致敬最可爱的人</p>
+        <p class="salute-sub">山河无恙，如你们所愿</p>
+        <p class="salute-note">这一夜，我们把灯火点亮，也把你们的名字刻在心里。</p>
+      </div>
+      <p class="salute-foot">铭记历史 · 致敬先烈 · 珍爱和平</p>
     </section>
 
     <!-- 写上名字 -->
