@@ -356,6 +356,15 @@ function disableCamera() {
   state.rawPose = 'none';
 }
 
+function warmupCameraAssets() {
+  if (state.camWanted || (tracker && tracker.running)) return;
+  const files = [
+    'hands.js', 'hands.binarypb', 'hands_solution_packed_assets_loader.js', 'hands_solution_packed_assets.data',
+    'hands_solution_simd_wasm_bin.js', 'hands_solution_simd_wasm_bin.wasm', 'hand_landmark_lite.tflite',
+  ];
+  files.reduce((chain, f) => chain.then(() => fetch(`vendor/mediapipe/${f}`).catch(() => {})), Promise.resolve());
+}
+
 // ---------- 进入场景 ----------
 function enterScene(fromCamera) {
   if (state.entered) return;
@@ -379,6 +388,7 @@ function enterScene(fromCamera) {
     }
   }, 620);
   if (fromCamera) enableCamera();
+  else setTimeout(warmupCameraAssets, 1400);
 }
 
 // ---------- 专属祝福 ----------
@@ -557,6 +567,8 @@ function bindUI() {
 function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
   if (!window.isSecureContext) return;
+  // CDN 加速入口（<base href="...jsdelivr...">）下跳过本地 Service Worker
+  if (document.querySelector('base[href*="jsdelivr"]')) return;
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('[sw]', err));
   });
@@ -606,15 +618,6 @@ async function boot() {
   el.btnStartCam.disabled = false;
   el.btnStartTouch.disabled = false;
   setTimeout(() => el.loadingBox.classList.add('is-done'), 420);
-
-  // 首屏完成后空闲时预热手势库，首次开启摄像头无需再等大文件下载
-  setTimeout(() => {
-    const files = [
-      'hands.js', 'hands.binarypb', 'hands_solution_packed_assets_loader.js', 'hands_solution_packed_assets.data',
-      'hands_solution_simd_wasm_bin.js', 'hands_solution_simd_wasm_bin.wasm', 'hand_landmark_lite.tflite',
-    ];
-    files.reduce((chain, f) => chain.then(() => fetch(`vendor/mediapipe/${f}`).catch(() => {})), Promise.resolve());
-  }, 900);
 
   // 星星成长环
   let uiLast = 0;
